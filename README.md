@@ -8,7 +8,8 @@
 
 [下载 ZIP 安装包](https://github.com/ldgoooo/kuyu-collector/releases/latest) · [使用说明](#使用方法) · [隐私政策](docs/privacy-policy.md) · [反馈问题](https://github.com/ldgoooo/kuyu-collector/issues)
 
-> Chrome 商店条目已创建：[酷鱼采集器](https://chromewebstore.google.com/detail/dgfioohkhlmefmmfbflfdedicnckjjmk)。重设计版本正在准备提交审核，通过审核前该地址可能无法访问；现在可使用 Releases 中的 ZIP 安装。
+> **Chrome 应用商店：v0.2.0 已于 2026 年 12 月 9 日提交，当前待审核。** 已选择审核通过后自动发布。
+> 商店安装地址：[酷鱼采集器](https://chromewebstore.google.com/detail/dgfioohkhlmefmmfbflfdedicnckjjmk)。通过审核前该地址可能无法访问；现在可使用 [Release ZIP](https://github.com/ldgoooo/kuyu-collector/releases/download/v0.2.0/kuyu-collector-0.2.0.zip) 安装。
 
 ## 为个人资料研究设计的工作台
 
@@ -24,7 +25,7 @@
 
 支持 **豆包、腾讯元宝、Kimi、DeepSeek、文心一言、千问**。可保存 Markdown 回答、可提取的搜索词和引用来源；提供 **Excel、JSON 导出**及**所选平台的 Markdown 复制**。
 
-TXT 导入仅在本地解析，最大 1 MB，每行一个问题；空行与重复项自动忽略，导入和模板均追加到现有问题。并排对比展示平台原始回答，不自动合成结论。
+TXT 导入仅在本地解析，推荐使用 UTF-8 编码，最大 1 MB，每行一个问题；空行与重复项自动忽略，导入和模板均追加到现有问题。并排对比展示平台原始回答，不自动合成结论。
 
 ## 界面预览
 
