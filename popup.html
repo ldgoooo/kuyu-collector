@@ -1,29 +1,110 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>酷鱼采集器</title>
-  <link rel="stylesheet" href="popup.css">
-</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>酷鱼采集器</title><link rel="stylesheet" href="popup.css"></head>
 <body>
+<svg class="icon-definitions" aria-hidden="true"><defs><symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></symbol><symbol id="i-library" viewBox="0 0 24 24"><path d="M4 4h4v16H4z M11 4h4v16h-4z M18 4l4 15-4 1-4-15"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16 M4 17h16 M8 4v6 M16 14v6"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14 M5 12h14"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14 M13 6l6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7V5h6l2 2h10v13H3z"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></symbol></defs></svg>
+<a class="skip-link" href="#workspaceContent">跳到工作区</a>
+<aside class="sidebar" aria-label="主导航">
+  <a class="brand" href="#" id="brandHome"><img src="icon-48.png" width="42" height="42" alt=""><span>酷鱼采集器<small>KUYU COLLECTOR</small></span></a>
+  <div class="sidebar-caption">我的空间</div>
+  <nav><button id="navWorkspace" aria-label="采集工作台" class="nav-item active" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span>采集工作台</span></button><button id="navLibrary" aria-label="成果资料库" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-library"/></svg><span>成果资料库</span><span id="libraryCount" class="nav-count">0</span></button></nav>
+  <div class="sidebar-bottom"><button id="navSettings" aria-label="采集偏好" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>采集偏好</span></button><a class="nav-item" href="https://github.com/ldgoooo/kuyu-collector#使用方法" target="_blank" rel="noreferrer"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span>使用指南 ↗</span></a><div class="local-status"><span class="local-dot"></span><div>数据只存本机<small id="appVersion" aria-label="插件版本"></small></div></div></div>
+</aside>
+<div class="app-shell" id="workspaceContent" tabindex="-1">
   <main id="listView">
-    <header>
+    <header class="workspace-header"><div class="breadcrumb">我的空间 <span>/</span> <strong id="workspaceBreadcrumb">采集工作台</strong></div><div class="header-meta"><span id="liveDot" class="header-dot"></span><span id="summary">暂无采集任务</span></div></header>
+    <div class="page-content">
+      <div class="page-heading"><div><div class="overline">YOUR RESEARCH, ORGANIZED.</div><h1 id="workspaceTitle">让每一次提问，都有迹可循。</h1><p id="workspaceDescription">一次提问，收集多种视角。把回答与出处留在自己的资料库。</p></div><button id="createTask" class="primary-button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新建采集计划</button></div>
+      <section class="stats-grid" aria-label="采集概览"><div class="stat-card"><span>采集问题</span><strong id="statQuestions">0</strong><small>我的全部研究记录</small></div><div class="stat-card"><span>已获得回答</span><strong id="statAnswers">0</strong><small>来自不同 AI 平台</small></div><div class="stat-card"><span>引用来源</span><strong id="statReferences">0</strong><small>可继续查阅的资料</small></div><div class="stat-card"><span>进行中的任务</span><strong id="statActive">0</strong><small id="statAttention">当前没有待处理项</small></div></section>
+      <section class="start-banner" id="startBanner"><div class="banner-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></div><div><strong>从一个好问题开始</strong><p>整理研究资料、比较不同观点，或者核验答案的出处。</p></div><button id="quickCreate" class="outline-button">写下研究问题 <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></section>
+          <section id="safetyNotice" class="safety-notice" hidden>
       <div>
-        <div class="eyebrow">
-          <img src="icon-32.png" width="24" height="24" alt=""> KUYU COLLECTOR
-          <span id="appVersion" class="version-badge" aria-label="插件版本"></span>
-        </div>
-        <h1>酷鱼采集器</h1>
-        <p id="summary">暂无采集任务</p>
+        <strong>DeepSeek 已安全暂停</strong>
+        <p id="safetyNoticeText"></p>
       </div>
-      <div class="header-actions">
-        <button id="createTask" class="header-create-button">＋ 新建采集</button>
-        <span id="liveDot" class="header-dot" title="当前状态"></span>
-      </div>
-    </header>
+      <button id="resumeDeepSeek" class="danger-small-button" hidden>
+        确认账号恢复并解除暂停
+      </button>
+    </section>
 
-    <div class="submission-settings-grid">
+
+      <section class="records-panel" aria-label="采集记录"><div class="records-heading"><div><h2 id="recordsTitle">采集记录</h2><p>按问题归档，随时继续研究</p></div><div class="record-tabs" role="group" aria-label="快捷筛选"><button data-quick-status="" class="active" aria-pressed="true">全部</button><button data-quick-status="active" aria-pressed="false">进行中</button><button data-quick-status="success" aria-pressed="false">已完成</button><button data-quick-status="attention" aria-pressed="false">需处理</button></div></div>
+          <form id="historyFiltersForm" class="history-filters" role="search" aria-label="搜索和筛选任务">
+      <label class="history-search">
+        <span class="sr-only">搜索问题或任务 ID</span>
+        <input id="historySearch" type="search" placeholder="搜索问题或任务 ID" autocomplete="off">
+      </label>
+      <label>
+        <span class="sr-only">任务状态</span>
+        <select id="historyStatus" title="选择平台后，按该平台的状态筛选；全部平台下可筛选含排队、采集、待登录或失败的平台任务">
+          <option value="">全部状态</option>
+          <option value="attention">需处理</option>
+          <option value="active">未结束</option>
+          <option value="running">采集中</option>
+          <option value="queued">排队中</option>
+          <option value="idle">未启动</option>
+          <option value="waiting_login">待登录</option>
+          <option value="success">已完成</option>
+          <option value="failed">有失败</option>
+        </select>
+      </label>
+      <label>
+        <span class="sr-only">采集平台</span>
+        <select id="historyPlatform">
+          <option value="">全部平台</option>
+          <option value="doubao">豆包</option>
+          <option value="yuanbao">元宝</option>
+          <option value="kimi">Kimi</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="wenxin">文心一言</option>
+          <option value="qianwen">千问</option>
+        </select>
+      </label>
+      <button id="applyHistoryFilters" class="text-button" type="submit">筛选</button>
+    </form>
+    <div class="history-list-info">
+      <span id="historyResultCount" role="status"></span>
+      <span id="historySelectionHint"></span>
+      <button id="clearHistorySelection" class="text-button" type="button" hidden>清空选择</button>
+    </div>
+
+      <div class="selection-toolbar"><button id="selectAllHistory" class="text-button" disabled>全选本页</button><div><button id="exportSelected" class="text-button" disabled>导出选中</button><button id="retrySelected" class="text-button" disabled>补采 / 重试</button><button id="clearHistory" class="danger-small-button" disabled>删除所选</button></div></div>
+      <div class="table-header" aria-hidden="true"><span>问题与平台进度</span><span>更新时间</span><span>状态</span></div>
+      <section id="historyList" class="history-list"></section>
+      <section id="emptyState" class="empty-state" hidden><div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></div><strong id="historyEmptyTitle">还没有采集记录</strong><p id="historyEmptyDescription">写下想研究的问题，选择平台，就可以开始。</p><button id="emptyCreate" class="outline-button">新建采集计划</button></section>
+          <nav id="historyPagination" class="history-pagination" aria-label="任务列表分页" hidden>
+      <label class="history-page-size">每页
+        <select id="historyPageSize" aria-label="每页任务数">
+          <option value="10">10 条</option>
+          <option value="20" selected>20 条</option>
+          <option value="50">50 条</option>
+          <option value="100">100 条</option>
+        </select>
+      </label>
+      <div class="history-page-actions">
+        <button id="historyPrevious" class="secondary-small-button" type="button">上一页</button>
+        <span id="historyPageInfo" role="status"></span>
+        <button id="historyNext" class="secondary-small-button" type="button">下一页</button>
+      </div>
+    </nav>
+</section>
+      <footer class="workspace-footer"><span>用问题连接观点，用引用追溯来源。</span><span>本地存储 · 无需 API Key</span></footer>
+    </div>
+  </main>
+  <main id="createView" hidden>
+    <header class="workspace-header"><button id="createBack" class="back-button">← 返回工作台</button><span class="subtle">新建采集计划</span></header>
+    <div class="page-content create-content"><div class="page-heading"><div><div class="overline">NEW COLLECTION</div><h1>今天，想研究什么？</h1><p>准备好问题和平台，剩下的交给酷鱼。</p></div></div>
+    <form id="createForm" class="create-form">
+      <section class="question-editor form-card"><div class="form-section-heading"><label class="form-label" for="questionInput"><span class="step-number">01</span>整理你的问题</label><label class="import-button">导入 TXT<input id="importQuestions" type="file" accept=".txt,text/plain"><span class="sr-only">导入文本问题文件</span></label></div><textarea id="questionInput" class="question-input" rows="10" placeholder="每行一个问题。比如：&#10;如何判断一条网页资料是否值得引用？&#10;做资料研究时，如何交叉核验不同来源？"></textarea><div class="editor-bottom"><span id="questionInputCount">0 个有效问题</span><span>空行与重复问题会自动忽略</span></div><div class="template-heading">没有头绪？试试这些问题</div><div class="template-list"><button type="button" data-template="research">资料研究 ↗</button><button type="button" data-template="compare">观点对比 ↗</button><button type="button" data-template="sources">来源核验 ↗</button></div><div class="plan-preview"><strong>计划预览</strong><ol id="questionPreview"><li class="subtle">你的问题会显示在这里。</li></ol></div></section>
+      <aside class="create-sidebar"><section class="form-card"><div class="form-section-heading"><span class="form-label"><span class="step-number">02</span>选择回答平台</span><div><button id="selectAllPlatforms" class="text-button" type="button">全选</button><button id="clearPlatforms" class="text-button" type="button">清空</button></div></div><div id="platformOptions" class="platform-options"><label class="platform-option"><input type="checkbox" name="platform" value="doubao" checked><span class="platform-monogram doubao">D</span><span class="platform-name">豆包<small>字节跳动</small></span><span class="platform-check" aria-hidden="true">✓</span></label><label class="platform-option"><input type="checkbox" name="platform" value="yuanbao" checked><span class="platform-monogram yuanbao">Y</span><span class="platform-name">腾讯元宝<small>腾讯</small></span><span class="platform-check" aria-hidden="true">✓</span></label><label class="platform-option"><input type="checkbox" name="platform" value="kimi" checked><span class="platform-monogram kimi">K</span><span class="platform-name">Kimi<small>月之暗面</small></span><span class="platform-check" aria-hidden="true">✓</span></label><label class="platform-option"><input type="checkbox" name="platform" value="deepseek" checked><span class="platform-monogram deepseek">DS</span><span class="platform-name">DeepSeek<small>深度求索</small></span><span class="platform-check" aria-hidden="true">✓</span></label><label class="platform-option"><input type="checkbox" name="platform" value="wenxin" checked><span class="platform-monogram wenxin">W</span><span class="platform-name">文心一言<small>百度</small></span><span class="platform-check" aria-hidden="true">✓</span></label><label class="platform-option"><input type="checkbox" name="platform" value="qianwen" checked><span class="platform-monogram qianwen">Q</span><span class="platform-name">千问<small>阿里巴巴</small></span><span class="platform-check" aria-hidden="true">✓</span></label></div><p class="form-hint">请先登录所选平台，建议从一个平台开始。</p></section><section class="plan-summary"><span class="overline">READY TO COLLECT</span><strong id="taskCount">0 个问题 · 6 个平台</strong><p id="taskCountDetail">请输入问题后开始采集</p><button id="submitTasks" class="primary-button" type="submit" disabled>开始采集 <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button><small>采集期间请保持浏览器打开。遇到登录或验证时，需要你手动处理。</small></section></aside>
+      <div id="createError" class="create-error" role="alert" hidden></div>
+    </form></div>
+  </main>
+  <main id="detailView" hidden>
+    <header class="workspace-header"><button id="back" class="back-button" aria-label="返回采集记录">← 返回采集记录</button><span class="subtle">回答研究室</span></header>
+    <div class="page-content detail-content"><div class="detail-heading"><span class="overline">ANSWER STUDIO</span><h1 id="detailTitle"></h1><div class="detail-toolbar"><div class="view-switch" role="group" aria-label="阅读模式"><button id="compareMode" class="active" aria-pressed="true">并排对比</button><button id="focusMode" aria-pressed="false">专注阅读</button></div><div class="detail-actions"><button id="retryFailed" class="text-button" hidden>重试失败</button><button id="copyMarkdown" class="outline-button">复制 Markdown</button><button id="exportJson" class="outline-button">导出 JSON</button><button id="exportExcel" class="primary-button">导出 Excel</button><details class="more-actions"><summary aria-label="更多操作">···</summary><button id="exportLogs" class="text-button">导出日志</button></details></div></div></div><div id="detailContent"></div></div>
+  </main>
+  <main id="settingsView" hidden><header class="workspace-header"><div class="breadcrumb">我的空间 <span>/</span><strong>采集偏好</strong></div><span class="subtle">自动保存至本机</span></header><div class="page-content settings-content"><div class="page-heading"><div><div class="overline">PREFERENCES</div><h1>按你的节奏，采集。</h1><p>工作方式、采集节奏与本地数据，在这里管理。</p></div></div><h2>工作方式</h2>    <div class="submission-settings-grid">
     <section class="submission-mode-card" aria-labelledby="submissionModeTitle"
       title="当前使用前台采集，发送时短暂聚焦；开启后使用后台采集，不主动聚焦窗口">
       <div class="submission-mode-heading">
@@ -55,160 +136,8 @@
     </section>
     </div>
 
-    <section id="safetyNotice" class="safety-notice" hidden>
-      <div>
-        <strong>DeepSeek 已安全暂停</strong>
-        <p id="safetyNoticeText"></p>
-      </div>
-      <button id="resumeDeepSeek" class="danger-small-button" hidden>
-        确认账号恢复并解除暂停
-      </button>
-    </section>
-
-    <section class="toolbar">
-      <strong>采集任务</strong>
-      <div class="toolbar-actions">
-        <button id="selectAllHistory" class="text-button" disabled>全选本页</button>
-        <button id="exportSelected" class="secondary-small-button" disabled>导出选中</button>
-        <button id="retrySelected" class="primary-small-button" disabled>补采 / 重试</button>
-        <button id="clearHistory" class="danger-small-button" disabled>删除所选</button>
-      </div>
-    </section>
-
-    <form id="historyFiltersForm" class="history-filters" role="search" aria-label="搜索和筛选任务">
-      <label class="history-search">
-        <span class="sr-only">搜索问题或任务 ID</span>
-        <input id="historySearch" type="search" placeholder="搜索问题或任务 ID" autocomplete="off">
-      </label>
-      <label>
-        <span class="sr-only">任务状态</span>
-        <select id="historyStatus" title="选择平台后，按该平台的状态筛选；全部平台下可筛选含排队、采集、待登录或失败的平台任务">
-          <option value="">全部状态</option>
-          <option value="active">未结束</option>
-          <option value="running">采集中</option>
-          <option value="queued">排队中</option>
-          <option value="idle">未启动</option>
-          <option value="waiting_login">待登录</option>
-          <option value="success">已完成</option>
-          <option value="failed">有失败</option>
-        </select>
-      </label>
-      <label>
-        <span class="sr-only">采集平台</span>
-        <select id="historyPlatform">
-          <option value="">全部平台</option>
-          <option value="doubao">豆包</option>
-          <option value="yuanbao">元宝</option>
-          <option value="kimi">Kimi</option>
-          <option value="deepseek">DeepSeek</option>
-          <option value="wenxin">文心一言</option>
-          <option value="qianwen">千问</option>
-        </select>
-      </label>
-      <button id="applyHistoryFilters" class="text-button" type="submit">筛选</button>
-    </form>
-    <div class="history-list-info">
-      <span id="historyResultCount" role="status"></span>
-      <span id="historySelectionHint"></span>
-      <button id="clearHistorySelection" class="text-button" type="button" hidden>清空选择</button>
-    </div>
-    <section id="historyList" class="history-list"></section>
-    <section id="emptyState" class="empty-state" hidden>
-      <div class="empty-icon">↗</div>
-      <strong id="historyEmptyTitle">还没有采集记录</strong>
-      <p id="historyEmptyDescription">点击“新建采集”，输入问题并选择需要采集的平台。</p>
-    </section>
-    <nav id="historyPagination" class="history-pagination" aria-label="任务列表分页" hidden>
-      <label class="history-page-size">每页
-        <select id="historyPageSize" aria-label="每页任务数">
-          <option value="10">10 条</option>
-          <option value="20" selected>20 条</option>
-          <option value="50">50 条</option>
-          <option value="100">100 条</option>
-        </select>
-      </label>
-      <div class="history-page-actions">
-        <button id="historyPrevious" class="secondary-small-button" type="button">上一页</button>
-        <span id="historyPageInfo" role="status"></span>
-        <button id="historyNext" class="secondary-small-button" type="button">下一页</button>
-      </div>
-    </nav>
-  </main>
-
-  <main id="createView" hidden>
-    <nav class="detail-nav create-nav">
-      <button id="createBack" class="back-button" aria-label="返回采集记录">←</button>
-      <strong>新建采集</strong>
-      <span></span>
-    </nav>
-    <form id="createForm" class="create-form">
-      <section class="form-card">
-        <label class="form-label" for="questionInput">问题</label>
-        <textarea id="questionInput" class="question-input" rows="9"
-          placeholder="每行输入一个问题，例如：&#10;浏览器扩展可以帮助我完成哪些资料整理工作？&#10;如何判断一条网页资料是否值得引用？"></textarea>
-        <p class="form-hint">每行作为一个独立采集任务，空行会自动忽略。</p>
-      </section>
-
-      <section class="form-card">
-        <div class="form-section-heading">
-          <span class="form-label">选择平台</span>
-          <div>
-            <button id="selectAllPlatforms" class="text-button" type="button">全选</button>
-            <button id="clearPlatforms" class="text-button muted" type="button">清空</button>
-          </div>
-        </div>
-        <div id="platformOptions" class="platform-options">
-          <label class="platform-option">
-            <input type="checkbox" name="platform" value="doubao" checked>
-            <span>豆包</span>
-          </label>
-          <label class="platform-option">
-            <input type="checkbox" name="platform" value="yuanbao" checked>
-            <span>元宝</span>
-          </label>
-          <label class="platform-option">
-            <input type="checkbox" name="platform" value="kimi" checked>
-            <span>Kimi</span>
-          </label>
-          <label class="platform-option">
-            <input type="checkbox" name="platform" value="deepseek" checked>
-            <span>DeepSeek</span>
-          </label>
-          <label class="platform-option">
-            <input type="checkbox" name="platform" value="wenxin" checked>
-            <span>文心一言</span>
-          </label>
-          <label class="platform-option">
-            <input type="checkbox" name="platform" value="qianwen" checked>
-            <span>千问</span>
-          </label>
-        </div>
-      </section>
-
-      <section class="create-submit-card">
-        <div>
-          <strong id="taskCount">0 个问题 · 6 个平台</strong>
-          <p id="taskCountDetail">请输入问题后开始采集</p>
-        </div>
-        <button id="submitTasks" class="primary-button" type="submit" disabled>开始采集</button>
-      </section>
-      <div id="createError" class="create-error" role="alert" hidden></div>
-    </form>
-  </main>
-
-  <main id="detailView" hidden>
-    <nav class="detail-nav">
-      <button id="back" class="back-button" aria-label="返回采集记录">←</button>
-      <strong id="detailTitle"></strong>
-      <div class="detail-actions">
-        <button id="retryFailed" class="text-button" hidden>重试失败</button>
-        <button id="exportLogs" class="text-button">导出日志</button>
-        <button id="exportExcel" class="text-button">导出 Excel</button>
-      </div>
-    </nav>
-    <section id="detailContent"></section>
-  </main>
-  <script src="vendor/xlsx.full.min.js"></script>
-  <script type="module" src="popup.js"></script>
-</body>
-</html>
+<section class="settings-note"><h2>你的数据，由你掌握</h2><p>问题会发送到你选择的 AI 平台；采集结果保存在当前浏览器本机。重要资料请及时导出。</p><div><button id="clearDiagnosticLogs" class="outline-button">清空诊断日志</button><a class="outline-button" href="https://github.com/ldgoooo/kuyu-collector/blob/main/docs/privacy-policy.md" target="_blank" rel="noreferrer">查看隐私说明 ↗</a></div><p id="settingsFeedback" role="status"></p></section><section class="settings-note"><h2>使用前须知</h2><p>采集需要使用浏览器的调试能力，Chrome 会显示对应提示。平台验证和使用限制仍然适用，请手动完成登录或验证。</p></section></div></main>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="vendor/xlsx.full.min.js"></script><script type="module" src="popup.js"></script>
+</body></html>

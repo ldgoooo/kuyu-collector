@@ -11,7 +11,7 @@ FILES = [
     "markdown-renderer.mjs", "dom-markdown.mjs", "doubao-completion.mjs",
     "kimi-response.mjs", "qianwen-response.mjs", "yuanbao-content.mjs",
     "yuanbao-interaction.mjs", "submission-policy.mjs", "query-diagnostics.mjs",
-    "wenxin-stream.mjs", "icon-16.png", "icon-32.png", "icon-48.png", "icon-128.png",
+    "wenxin-stream.mjs", "workspace-ui.mjs", "icon-16.png", "icon-32.png", "icon-48.png", "icon-128.png",
     "vendor/xlsx.full.min.js", "vendor/SHEETJS-LICENSE.txt", "LICENSE",
 ]
 

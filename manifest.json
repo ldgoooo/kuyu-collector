@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "酷鱼采集器",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minimum_chrome_version": "118",
   "description": "在浏览器中向六个 AI 平台批量提问，保存回答、引用与搜索词，支持本地历史管理和 Excel 导出。",
   "icons": {

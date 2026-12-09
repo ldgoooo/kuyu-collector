@@ -1,3 +1,4 @@
+import { researchStats, platformAnswer, safeSourceUrl, collectionMarkdown, parseQuestionLines } from "./workspace-ui.mjs";
 import { renderSafeMarkdown } from "./markdown-renderer.mjs";
 import { normalizeYuanbaoContent } from "./yuanbao-content.mjs";
 import { getHistoryPage } from "./history-list.mjs";
@@ -22,6 +23,10 @@ function currentHistoryPage() {
 }
 let selectedId = null;
 let selectedPlatform = null;
+let detailMode = "compare";
+let comparePlatforms = [];
+let currentSection = "workspace";
+let toastTimer = null;
 const batchRetryingTaskIds = new Set();
 const historyRetryErrors = new Map();
 const selectedHistoryIds = new Set();
@@ -398,6 +403,7 @@ function isActiveHistoryItem(item) {
 }
 
 function renderList() {
+  renderDashboard();
   const list = $("historyList");
   const page = currentHistoryPage();
   historyPage = page.page;
@@ -444,7 +450,7 @@ function renderList() {
   $("historyEmptyTitle").textContent = history.length ? "没有匹配的任务" : "还没有采集记录";
   $("historyEmptyDescription").textContent = history.length
     ? "调整关键词或筛选条件后，点击“筛选”。"
-    : "点击“新建采集”，输入问题并选择需要采集的平台。";
+    : "点击“新建采集计划”，写下你的问题并选择回答平台。";
   list.hidden = page.total === 0;
   list.innerHTML = page.items.map((item) => `
     <article class="history-item ${selectedHistoryIds.has(item.id) ? "selected" : ""}">
@@ -537,6 +543,7 @@ function renderPlatformSafety() {
 }
 
 function showDetail(taskId, requestedPlatform = null) {
+  if (selectedId !== taskId) comparePlatforms = [];
   selectedId = taskId;
   const item = history.find((entry) => entry.id === taskId);
   if (!item) return;
@@ -580,6 +587,7 @@ function showDetail(taskId, requestedPlatform = null) {
       <div class="platform-heading">
         <strong>${escapeHtml(platformLabel[selectedPlatform] || selectedPlatform?.toUpperCase())}</strong>
         <div class="platform-actions">
+          ${platformPageUrl || platformTabId ? '<button class="outline-button" data-open-conversation>打开对话 ↗</button>' : ""}
           <span class="status ${escapeHtml(childStatus)}">
             ${escapeHtml(waitingVerification ? "等待验证" : (statusLabel[childStatus] || childStatus))}
           </span>
@@ -614,7 +622,7 @@ function showDetail(taskId, requestedPlatform = null) {
       ${references.length ? `
         <div class="detail-label reference-label">引用 · ${references.length} 条</div>
         <ul class="references">${references.map((ref, index) => `
-          <li id="ref-${index + 1}"><a href="${escapeHtml(ref.url)}" target="_blank" rel="noreferrer" title="${escapeHtml(ref.url)}">
+          <li id="ref-${index + 1}"><a href="${escapeHtml(safeSourceUrl(ref.url))}" target="_blank" rel="noreferrer" title="${escapeHtml(safeSourceUrl(ref.url))}">
             ${escapeHtml(safeReferenceTitle(ref.title, ref.url))}
           </a></li>
         `).join("")}</ul>
@@ -639,6 +647,18 @@ function showDetail(taskId, requestedPlatform = null) {
   `;
   $("detailContent").querySelectorAll(".detail-tab").forEach((button) => {
     button.addEventListener("click", () => showDetail(taskId, button.dataset.platform));
+    button.addEventListener("keydown", event => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const index = platforms.indexOf(button.dataset.platform);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? platforms.length - 1
+        : (index + (event.key === "ArrowRight" ? 1 : -1) + platforms.length) % platforms.length;
+      showDetail(taskId, platforms[next]);
+      $("detailContent").querySelector(`[data-platform="${platforms[next]}"]`)?.focus();
+    });
+  });
+  $("detailContent").querySelector("[data-open-conversation]")?.addEventListener("click", () => {
+    void openPlatformConversation(platformTabId, safeSourceUrl(platformPageUrl));
   });
   const retryButton = $("detailContent").querySelector("[data-retry-platform]");
   retryButton?.addEventListener("click", async () => {
@@ -678,8 +698,12 @@ function showDetail(taskId, requestedPlatform = null) {
     if (!tabId && !url) return;
     await openPlatformConversation(tabId, url);
   });
-  $("listView").hidden = true;
-  $("detailView").hidden = false;
+  if (detailMode === "compare") renderComparison(item, platforms);
+  $("compareMode").classList.toggle("active", detailMode === "compare");
+  $("focusMode").classList.toggle("active", detailMode === "focus");
+  $("compareMode").setAttribute("aria-pressed", String(detailMode === "compare"));
+  $("focusMode").setAttribute("aria-pressed", String(detailMode === "focus"));
+  setAppView("detail");
 }
 
 async function openPlatformConversation(tabId, url) {
@@ -709,9 +733,7 @@ async function openPlatformConversation(tabId, url) {
 function showList() {
   selectedId = null;
   selectedPlatform = null;
-  $("detailView").hidden = true;
-  $("createView").hidden = true;
-  $("listView").hidden = false;
+  setAppView("list");
   void chrome.storage.local.set({ [POPUP_VIEW_KEY]: "list" });
 }
 
@@ -744,6 +766,11 @@ function updateCreateSummary() {
   const questions = getCreateQuestions();
   const platforms = getSelectedCreatePlatforms();
   const taskTotal = questions.length * platforms.length;
+  $("questionInputCount").textContent = `${questions.length} 个有效问题`;
+  $("questionPreview").innerHTML = questions.length
+    ? questions.slice(0, 4).map(question => `<li>${escapeHtml(question)}</li>`).join("") +
+      (questions.length > 4 ? `<li class="subtle">还有 ${questions.length - 4} 个问题…</li>` : "")
+    : '<li class="subtle">你的问题会显示在这里。</li>';
   $("taskCount").textContent = `${questions.length} 个问题 · ${platforms.length} 个平台`;
   $("taskCountDetail").textContent = taskTotal
     ? `将创建 ${taskTotal} 个平台采集子任务`
@@ -754,9 +781,7 @@ function updateCreateSummary() {
 function showCreate() {
   selectedId = null;
   selectedPlatform = null;
-  $("listView").hidden = true;
-  $("detailView").hidden = true;
-  $("createView").hidden = false;
+  setAppView("create");
   void chrome.storage.local.set({ [POPUP_VIEW_KEY]: "create" });
   $("createError").hidden = true;
   updateCreateSummary();
@@ -1004,6 +1029,10 @@ $("historyPageSize").addEventListener("change", () => {
 });
 $("historyFiltersForm").addEventListener("submit", (event) => {
   event.preventDefault();
+  if (currentSection === "library" && $("historyStatus").value !== "success") {
+    currentSection = "workspace";
+    setAppView("list");
+  }
   appliedHistoryFilters = {
     query: $("historySearch").value,
     status: $("historyStatus").value,
@@ -1116,6 +1145,171 @@ chrome.storage.onChanged.addListener((changes, area) => {
     platformSafety = changes[PLATFORM_SAFETY_KEY].newValue || {};
     renderPlatformSafety();
   }
+});
+
+function setAppView(view) {
+  for (const name of ["list", "create", "detail", "settings"]) $(name + "View").hidden = name !== view;
+  const nav = view === "settings" ? "navSettings" : (currentSection === "library" && view === "list" ? "navLibrary" : "navWorkspace");
+  for (const id of ["navWorkspace", "navLibrary", "navSettings"]) {
+    $(id).classList.toggle("active", id === nav);
+    if (id === nav) $(id).setAttribute("aria-current", "page");
+    else $(id).removeAttribute("aria-current");
+  }
+}
+
+function renderDashboard() {
+  const stats = researchStats(history);
+  $("statQuestions").textContent = stats.questions;
+  $("statAnswers").textContent = stats.answers;
+  $("statReferences").textContent = stats.references;
+  $("statActive").textContent = stats.active;
+  $("statAttention").textContent = stats.attention ? `${stats.attention} 个平台任务需要处理` : "当前没有待处理项";
+  $("libraryCount").textContent = history.filter(item => item.status === "success").length;
+  const isLibrary = currentSection === "library";
+  $("workspaceBreadcrumb").textContent = isLibrary ? "成果资料库" : "采集工作台";
+  $("workspaceTitle").textContent = isLibrary ? "把观点，变成你的资料。" : "让每一次提问，都有迹可循。";
+  $("workspaceDescription").textContent = isLibrary ? "已完成的回答、引用与搜索词，按问题整理在这里。" : "一次提问，收集多种视角。把回答与出处留在自己的资料库。";
+  $("recordsTitle").textContent = isLibrary ? "已完成的采集" : "采集记录";
+  $("startBanner").hidden = isLibrary;
+  document.querySelectorAll("[data-quick-status]").forEach(button => {
+    const active = button.dataset.quickStatus === appliedHistoryFilters.status;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function showToast(message) {
+  clearTimeout(toastTimer);
+  $("toast").textContent = message;
+  $("toast").hidden = false;
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3500);
+}
+
+function openWorkspace(section = "workspace") {
+  currentSection = section;
+  $("historyStatus").value = section === "library" ? "success" : "";
+  $("historySearch").value = "";
+  $("historyPlatform").value = "";
+  appliedHistoryFilters = { query: "", status: $("historyStatus").value, platform: "" };
+  showList();
+  resetHistoryPage();
+}
+
+function renderComparison(item, platforms) {
+  comparePlatforms = comparePlatforms.filter(platform => platforms.includes(platform));
+  if (!comparePlatforms.length) comparePlatforms = platforms.slice(0, 3);
+  const initials = { doubao: "D", yuanbao: "Y", kimi: "K", deepseek: "DS", wenxin: "W", qianwen: "Q" };
+  $("detailContent").innerHTML = `
+    <div class="compare-platforms"><small>选择 1–3 个平台并排阅读</small>${platforms.map(platform => `<label>
+      <input type="checkbox" data-compare-platform="${escapeHtml(platform)}" ${comparePlatforms.includes(platform) ? "checked" : ""}>
+      ${escapeHtml(platformLabel[platform])}</label>`).join("")}</div>
+    <section class="compare-grid" style="--compare-columns:${comparePlatforms.length}" aria-label="平台回答对比">
+      ${comparePlatforms.map(platform => {
+        const child = item.children?.[platform] || {};
+        const status = historyChildStatus(item, platform);
+        const result = child.result?.result || {};
+        const answer = platformAnswer(item, platform);
+        const references = (Array.isArray(result.references) ? result.references : []).filter(ref => safeSourceUrl(ref.url));
+        const queries = Array.isArray(result.searchQueries) ? result.searchQueries.filter(Boolean) : [];
+        const error = child.error || child.result?.errorMessage || "";
+        return `<article class="compare-card"><header><span class="platform-monogram">${initials[platform]}</span><strong>${escapeHtml(platformLabel[platform])}</strong><span class="status ${escapeHtml(status)}">${escapeHtml(statusLabel[status] || status)}</span></header>
+          <div class="compare-answer" tabindex="0" aria-label="${escapeHtml(platformLabel[platform])}回答">${error ? `<p class="inline-error">${escapeHtml(error)}</p>` : ""}${answer ? `<div class="markdown-answer">${renderSafeMarkdown(answer, { referenceCount: references.length }).replaceAll('href="#ref-', `href="#compare-${platform}-ref-`)}</div>` : `<p class="subtle">${escapeHtml(child.message || (status === "waiting_login" ? "请进入平台完成登录或验证，然后重试。" : "回答尚未就绪，可以切换专注阅读查看进度或重试。"))}</p>`}</div>
+          <details><summary>引用 ${references.length} 条 · 搜索词 ${queries.length} 个</summary>${queries.map(query => `<span class="query-item">${escapeHtml(query)}</span>`).join("")}<ul>${references.map((ref, i) => `<li id="compare-${platform}-ref-${i + 1}"><a href="${escapeHtml(safeSourceUrl(ref.url))}" target="_blank" rel="noreferrer">${escapeHtml(safeReferenceTitle(ref.title, ref.url))}</a></li>`).join("")}</ul>${!references.length && !queries.length ? '<p class="subtle">该平台未提供可提取的引用或搜索词。</p>' : ""}</details>
+          <footer>${answer.length.toLocaleString("zh-CN")} 字<button class="text-button" data-read-platform="${escapeHtml(platform)}">专注阅读 →</button></footer></article>`;
+      }).join("")}
+    </section>`;
+  $("detailContent").querySelectorAll("[data-compare-platform]").forEach(input => input.addEventListener("change", () => {
+    const platform = input.dataset.comparePlatform;
+    if (input.checked && comparePlatforms.length >= 3) {
+      input.checked = false;
+      showToast("最多同时对比 3 个平台，请先取消一个平台。");
+      return;
+    }
+    if (!input.checked && comparePlatforms.length === 1) {
+      input.checked = true;
+      showToast("请至少保留一个平台。");
+      return;
+    }
+    comparePlatforms = input.checked ? [...comparePlatforms, platform] : comparePlatforms.filter(value => value !== platform);
+    showDetail(item.id);
+    $("detailContent").querySelector(`[data-compare-platform="${platform}"]`)?.focus({ preventScroll: true });
+  }));
+  $("detailContent").querySelectorAll("[data-read-platform]").forEach(button => button.addEventListener("click", () => {
+    detailMode = "focus";
+    showDetail(item.id, button.dataset.readPlatform);
+  }));
+}
+
+async function downloadCollectionJson(item) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ format: "kuyu-collector", version: 1, exportedAt: new Date().toISOString(), collection: item }, null, 2)], { type: "application/json;charset=utf-8" }));
+  try {
+    await chrome.downloads.download({ url, filename: `酷鱼采集-${sanitizeFilename(item.question)}.json`, saveAs: true });
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 60_000); }
+}
+
+$("brandHome").addEventListener("click", event => { event.preventDefault(); openWorkspace(); });
+$("navWorkspace").addEventListener("click", () => openWorkspace());
+$("navLibrary").addEventListener("click", () => openWorkspace("library"));
+$("navSettings").addEventListener("click", () => { selectedId = null; setAppView("settings"); });
+$("quickCreate").addEventListener("click", showCreate);
+$("emptyCreate").addEventListener("click", showCreate);
+$("compareMode").addEventListener("click", () => { detailMode = "compare"; if (selectedId) showDetail(selectedId); });
+$("focusMode").addEventListener("click", () => { detailMode = "focus"; if (selectedId) showDetail(selectedId); });
+document.querySelectorAll("[data-quick-status]").forEach(button => button.addEventListener("click", () => {
+  $("historyStatus").value = button.dataset.quickStatus;
+  appliedHistoryFilters = { query: $("historySearch").value, status: button.dataset.quickStatus, platform: $("historyPlatform").value };
+  // A quick filter outside completed results returns to the full workspace.
+  if (button.dataset.quickStatus !== "success") currentSection = "workspace";
+  setAppView("list");
+  resetHistoryPage();
+}));
+const questionTemplates = {
+  research: ["如何快速了解一个陌生领域，并建立资料检索框架？", "做资料研究时，如何交叉核验不同来源？"],
+  compare: ["远程办公和现场办公各有什么优缺点？", "个人知识库中，文件夹和标签分别适合什么场景？"],
+  sources: ["如何判断一条网页资料是否值得引用？", "引用 AI 回答前，应该做哪些事实核验？"]
+};
+document.querySelectorAll("[data-template]").forEach(button => button.addEventListener("click", () => {
+  const existing = parseQuestionLines($("questionInput").value);
+  $("questionInput").value = [...new Set([...existing, ...questionTemplates[button.dataset.template]])].join("\n");
+  scheduleCreateDraftSave(); updateCreateSummary(); $("questionInput").focus();
+}));
+$("importQuestions").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 1024 * 1024) throw new Error("请导入不超过 1 MB 的 TXT 文本文件。");
+    const imported = parseQuestionLines(await file.text());
+    const before = parseQuestionLines($("questionInput").value);
+    const combined = [...new Set([...before, ...imported])];
+    $("questionInput").value = combined.join("\n");
+    scheduleCreateDraftSave(); updateCreateSummary();
+    showToast(`新增 ${combined.length - before.length} 个问题，重复项已忽略。`);
+  } catch (error) { showToast(error.message || "导入失败，请检查文本文件。"); }
+  finally { event.target.value = ""; }
+});
+$("copyMarkdown").addEventListener("click", async () => {
+  const item = history.find(entry => entry.id === selectedId);
+  if (!item) return;
+  try {
+    await navigator.clipboard.writeText(collectionMarkdown(item, detailMode === "compare" ? comparePlatforms : [selectedPlatform]));
+    showToast("已复制当前所选平台的回答与引用。");
+  } catch { showToast("无法访问剪贴板，请使用导出功能保存结果。"); }
+});
+$("exportJson").addEventListener("click", async () => {
+  const item = history.find(entry => entry.id === selectedId);
+  if (!item) return;
+  $("exportJson").disabled = true;
+  try { await downloadCollectionJson(item); }
+  catch (error) { showToast(error.message || "导出失败，请重试。"); }
+  finally { $("exportJson").disabled = false; }
+});
+$("clearDiagnosticLogs").addEventListener("click", async () => {
+  if (!confirm("确定清空本机诊断日志？已采集的回答不会被删除。")) return;
+  try {
+    const result = await chrome.runtime.sendMessage({ type: "CLEAR_LOGS" });
+    if (!result?.ok) throw new Error("清理未完成，请重试。");
+    $("settingsFeedback").textContent = "诊断日志已清空。";
+  } catch (error) { $("settingsFeedback").textContent = error.message || "清理失败，请重试。"; }
 });
 
 load();

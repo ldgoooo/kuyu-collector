@@ -15,7 +15,7 @@ export function getHistoryPage(entries, {
     });
     const matchesStatus = (value) => !status || (status === "active"
       ? ["queued", "idle", "running", "waiting_login"].includes(value)
-      : value === status);
+      : (status === "attention" ? ["failed", "waiting_login", "idle"].includes(value) : value === status));
     // With a platform selected, status refers to that platform's child task.
     if (platform) {
       return platforms.includes(platform) &&
