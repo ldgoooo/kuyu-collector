@@ -1,4 +1,4 @@
-import { researchStats, platformAnswer, safeSourceUrl, collectionMarkdown, parseQuestionLines } from "./workspace-ui.mjs";
+import { platformAnswer, safeSourceUrl, collectionMarkdown, parseQuestionLines } from "./workspace-ui.mjs";
 import { renderSafeMarkdown } from "./markdown-renderer.mjs";
 import { normalizeYuanbaoContent } from "./yuanbao-content.mjs";
 import { getHistoryPage } from "./history-list.mjs";
@@ -23,9 +23,8 @@ function currentHistoryPage() {
 }
 let selectedId = null;
 let selectedPlatform = null;
-let detailMode = "compare";
+let detailMode = "focus";
 let comparePlatforms = [];
-let currentSection = "workspace";
 let toastTimer = null;
 const batchRetryingTaskIds = new Set();
 const historyRetryErrors = new Map();
@@ -403,7 +402,6 @@ function isActiveHistoryItem(item) {
 }
 
 function renderList() {
-  renderDashboard();
   const list = $("historyList");
   const page = currentHistoryPage();
   historyPage = page.page;
@@ -424,15 +422,18 @@ function renderList() {
     ? `${history.length} 条记录${running ? ` · ${running} 条进行中` : ""}`
     : "暂无采集任务";
   $("selectAllHistory").disabled = page.items.length === 0;
-  $("selectAllHistory").textContent = allSelected ? "取消本页选择" : "全选本页";
+  $("selectAllHistory").checked = allSelected;
+  $("selectAllHistory").indeterminate = !allSelected && page.items.some(item => selectedHistoryIds.has(item.id));
+  $("selectionToolbar").hidden = selectedHistoryIds.size === 0;
   $("historySelectionHint").textContent = selectedHistoryIds.size
     ? `已选 ${selectedHistoryIds.size} 条（可跨页）` : "";
   $("clearHistorySelection").hidden = selectedHistoryIds.size === 0;
-  $("historyResultCount").textContent = `匹配 ${page.total} / ${history.length} 条 · 显示 ${page.start}–${page.end} 条`;
+  $("historyResultCount").textContent = page.total !== history.length
+    ? `找到 ${page.total} 条记录` : "";
   $("historyPageInfo").textContent = `第 ${page.page} / ${page.pageCount} 页`;
   $("historyPrevious").disabled = page.page <= 1;
   $("historyNext").disabled = page.page >= page.pageCount;
-  $("historyPagination").hidden = page.total === 0;
+  $("historyPagination").hidden = page.pageCount <= 1;
   $("exportSelected").disabled = selectedHistoryIds.size === 0;
   $("exportSelected").textContent = selectedHistoryIds.size
     ? `导出选中（${selectedHistoryIds.size}）`
@@ -445,12 +446,11 @@ function renderList() {
   $("clearHistory").textContent = selectedDeletableCount
     ? `删除所选（${selectedDeletableCount}）`
     : "删除所选";
-  $("liveDot").className = `header-dot ${history[0]?.status || ""}`;
   $("emptyState").hidden = page.total > 0;
   $("historyEmptyTitle").textContent = history.length ? "没有匹配的任务" : "还没有采集记录";
   $("historyEmptyDescription").textContent = history.length
     ? "调整关键词或筛选条件后，点击“筛选”。"
-    : "点击“新建采集计划”，写下你的问题并选择回答平台。";
+    : "点击“新建采集”，输入问题并选择平台。";
   list.hidden = page.total === 0;
   list.innerHTML = page.items.map((item) => `
     <article class="history-item ${selectedHistoryIds.has(item.id) ? "selected" : ""}">
@@ -543,7 +543,7 @@ function renderPlatformSafety() {
 }
 
 function showDetail(taskId, requestedPlatform = null) {
-  if (selectedId !== taskId) comparePlatforms = [];
+  if (selectedId !== taskId) { comparePlatforms = []; detailMode = "focus"; }
   selectedId = taskId;
   const item = history.find((entry) => entry.id === taskId);
   if (!item) return;
@@ -699,8 +699,8 @@ function showDetail(taskId, requestedPlatform = null) {
     await openPlatformConversation(tabId, url);
   });
   if (detailMode === "compare") renderComparison(item, platforms);
-  $("compareMode").classList.toggle("active", detailMode === "compare");
-  $("focusMode").classList.toggle("active", detailMode === "focus");
+  $("compareMode").hidden = detailMode === "compare";
+  $("focusMode").hidden = detailMode === "focus";
   $("compareMode").setAttribute("aria-pressed", String(detailMode === "compare"));
   $("focusMode").setAttribute("aria-pressed", String(detailMode === "focus"));
   setAppView("detail");
@@ -767,10 +767,6 @@ function updateCreateSummary() {
   const platforms = getSelectedCreatePlatforms();
   const taskTotal = questions.length * platforms.length;
   $("questionInputCount").textContent = `${questions.length} 个有效问题`;
-  $("questionPreview").innerHTML = questions.length
-    ? questions.slice(0, 4).map(question => `<li>${escapeHtml(question)}</li>`).join("") +
-      (questions.length > 4 ? `<li class="subtle">还有 ${questions.length - 4} 个问题…</li>` : "")
-    : '<li class="subtle">你的问题会显示在这里。</li>';
   $("taskCount").textContent = `${questions.length} 个问题 · ${platforms.length} 个平台`;
   $("taskCountDetail").textContent = taskTotal
     ? `将创建 ${taskTotal} 个平台采集子任务`
@@ -1029,10 +1025,6 @@ $("historyPageSize").addEventListener("change", () => {
 });
 $("historyFiltersForm").addEventListener("submit", (event) => {
   event.preventDefault();
-  if (currentSection === "library" && $("historyStatus").value !== "success") {
-    currentSection = "workspace";
-    setAppView("list");
-  }
   appliedHistoryFilters = {
     query: $("historySearch").value,
     status: $("historyStatus").value,
@@ -1148,34 +1140,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 function setAppView(view) {
-  for (const name of ["list", "create", "detail", "settings"]) $(name + "View").hidden = name !== view;
-  const nav = view === "settings" ? "navSettings" : (currentSection === "library" && view === "list" ? "navLibrary" : "navWorkspace");
-  for (const id of ["navWorkspace", "navLibrary", "navSettings"]) {
-    $(id).classList.toggle("active", id === nav);
-    if (id === nav) $(id).setAttribute("aria-current", "page");
-    else $(id).removeAttribute("aria-current");
-  }
-}
-
-function renderDashboard() {
-  const stats = researchStats(history);
-  $("statQuestions").textContent = stats.questions;
-  $("statAnswers").textContent = stats.answers;
-  $("statReferences").textContent = stats.references;
-  $("statActive").textContent = stats.active;
-  $("statAttention").textContent = stats.attention ? `${stats.attention} 个平台任务需要处理` : "当前没有待处理项";
-  $("libraryCount").textContent = history.filter(item => item.status === "success").length;
-  const isLibrary = currentSection === "library";
-  $("workspaceBreadcrumb").textContent = isLibrary ? "成果资料库" : "采集工作台";
-  $("workspaceTitle").textContent = isLibrary ? "把观点，变成你的资料。" : "让每一次提问，都有迹可循。";
-  $("workspaceDescription").textContent = isLibrary ? "已完成的回答、引用与搜索词，按问题整理在这里。" : "一次提问，收集多种视角。把回答与出处留在自己的资料库。";
-  $("recordsTitle").textContent = isLibrary ? "已完成的采集" : "采集记录";
-  $("startBanner").hidden = isLibrary;
-  document.querySelectorAll("[data-quick-status]").forEach(button => {
-    const active = button.dataset.quickStatus === appliedHistoryFilters.status;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-pressed", String(active));
-  });
+  for (const name of ["list", "create", "detail"]) $(name + "View").hidden = name !== view;
+  document.querySelectorAll("details.dropdown").forEach(menu => { menu.open = false; });
 }
 
 function showToast(message) {
@@ -1185,12 +1151,11 @@ function showToast(message) {
   toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3500);
 }
 
-function openWorkspace(section = "workspace") {
-  currentSection = section;
-  $("historyStatus").value = section === "library" ? "success" : "";
+function openHistory() {
+  $("historyStatus").value = "";
   $("historySearch").value = "";
   $("historyPlatform").value = "";
-  appliedHistoryFilters = { query: "", status: $("historyStatus").value, platform: "" };
+  appliedHistoryFilters = { query: "", status: "", platform: "" };
   showList();
   resetHistoryPage();
 }
@@ -1247,22 +1212,14 @@ async function downloadCollectionJson(item) {
   } finally { setTimeout(() => URL.revokeObjectURL(url), 60_000); }
 }
 
-$("brandHome").addEventListener("click", event => { event.preventDefault(); openWorkspace(); });
-$("navWorkspace").addEventListener("click", () => openWorkspace());
-$("navLibrary").addEventListener("click", () => openWorkspace("library"));
-$("navSettings").addEventListener("click", () => { selectedId = null; setAppView("settings"); });
-$("quickCreate").addEventListener("click", showCreate);
-$("emptyCreate").addEventListener("click", showCreate);
+$("brandHome").addEventListener("click", event => { event.preventDefault(); openHistory(); });
+$("openSettings").addEventListener("click", () => {
+  $("appMenu").open = false;
+  $("settingsDialog").showModal();
+});
+$("closeSettings").addEventListener("click", () => $("settingsDialog").close());
 $("compareMode").addEventListener("click", () => { detailMode = "compare"; if (selectedId) showDetail(selectedId); });
 $("focusMode").addEventListener("click", () => { detailMode = "focus"; if (selectedId) showDetail(selectedId); });
-document.querySelectorAll("[data-quick-status]").forEach(button => button.addEventListener("click", () => {
-  $("historyStatus").value = button.dataset.quickStatus;
-  appliedHistoryFilters = { query: $("historySearch").value, status: button.dataset.quickStatus, platform: $("historyPlatform").value };
-  // A quick filter outside completed results returns to the full workspace.
-  if (button.dataset.quickStatus !== "success") currentSection = "workspace";
-  setAppView("list");
-  resetHistoryPage();
-}));
 const questionTemplates = {
   research: ["如何快速了解一个陌生领域，并建立资料检索框架？", "做资料研究时，如何交叉核验不同来源？"],
   compare: ["远程办公和现场办公各有什么优缺点？", "个人知识库中，文件夹和标签分别适合什么场景？"],

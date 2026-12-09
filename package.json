@@ -1,6 +1,6 @@
 {
   "name": "kuyu-collector",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "酷鱼采集器：独立的多平台 AI 回答采集 Chrome 扩展",

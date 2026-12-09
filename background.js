@@ -219,7 +219,7 @@ async function openCollectorUiWindow() {
     }
   }
   const currentWindow = await chrome.windows.getLastFocused();
-  const width = Math.min(1280, currentWindow.width || 1280);
+  const width = Math.min(980, currentWindow.width || 980);
   const height = currentWindow.height || 900;
   const left = (currentWindow.left || 0) + Math.max(0, (currentWindow.width || width) - width);
   const collectorUiWindow = await chrome.windows.create({
