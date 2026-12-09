@@ -8,7 +8,7 @@
 
 [下载 ZIP 安装包](https://github.com/ldgoooo/kuyu-collector/releases/latest) · [使用说明](#使用方法) · [隐私政策](docs/privacy-policy.md) · [反馈问题](https://github.com/ldgoooo/kuyu-collector/issues)
 
-> **Chrome 应用商店：正在更新为精简版 v0.2.1。** 上一版因商店说明中的关键字问题被拒，正在修正文案并重新提交。
+> **Chrome 应用商店：v0.2.1 已于 2026 年 12 月 9 日重新提交，当前待审核。** 已按此前反馈精简商店说明，审核通过后自动发布。
 > 商店安装地址：[酷鱼采集器](https://chromewebstore.google.com/detail/dgfioohkhlmefmmfbflfdedicnckjjmk)。通过审核前该地址可能无法访问；现在可使用 [Release ZIP](https://github.com/ldgoooo/kuyu-collector/releases/download/v0.2.1/kuyu-collector-0.2.1.zip) 安装。
 
 ## 功能
