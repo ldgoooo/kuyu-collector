@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "酷鱼采集器",
+  "version": "0.1.0",
+  "minimum_chrome_version": "118",
+  "description": "在浏览器中向六个 AI 平台批量提问，保存回答、引用与搜索词，支持本地历史管理和 Excel 导出。",
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "permissions": [
+    "debugger",
+    "downloads",
+    "notifications",
+    "storage",
+    "unlimitedStorage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://doubao.com/*",
+    "https://www.doubao.com/*",
+    "https://yuanbao.tencent.com/*",
+    "https://kimi.com/*",
+    "https://www.kimi.com/*",
+    "https://*.moonshot.cn/*",
+    "https://chat.deepseek.com/*",
+    "https://chat.baidu.com/*",
+    "https://yiyan.baidu.com/*",
+    "https://qianwen.com/*",
+    "https://www.qianwen.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "酷鱼采集器",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png"
+    }
+  }
+}

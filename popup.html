@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>酷鱼采集器</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main id="listView">
+    <header>
+      <div>
+        <div class="eyebrow">
+          <img src="icon-32.png" width="24" height="24" alt=""> KUYU COLLECTOR
+          <span id="appVersion" class="version-badge" aria-label="插件版本"></span>
+        </div>
+        <h1>酷鱼采集器</h1>
+        <p id="summary">暂无采集任务</p>
+      </div>
+      <div class="header-actions">
+        <button id="createTask" class="header-create-button">＋ 新建采集</button>
+        <span id="liveDot" class="header-dot" title="当前状态"></span>
+      </div>
+    </header>
+
+    <div class="submission-settings-grid">
+    <section class="submission-mode-card" aria-labelledby="submissionModeTitle"
+      title="当前使用前台采集，发送时短暂聚焦；开启后使用后台采集，不主动聚焦窗口">
+      <div class="submission-mode-heading">
+        <div>
+          <strong id="submissionModeTitle">采集窗口模式</strong>
+          <p id="submissionModeSummary">当前使用前台采集，发送时短暂聚焦</p>
+        </div>
+        <label class="mode-switch">
+          <input id="backgroundSubmissionToggle" type="checkbox">
+          <span class="mode-switch-track" aria-hidden="true"></span>
+          <span>后台采集</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="submission-mode-card" aria-labelledby="deepseekDailyLimitTitle"
+      title="用于控制插件的安全排队保护，不代表平台实际封禁数量">
+      <div class="submission-mode-heading">
+        <div>
+          <strong id="deepseekDailyLimitTitle">DeepSeek 每日安全发送上限</strong>
+          <p>用于控制插件的安全排队保护，不代表平台实际封禁数量</p>
+        </div>
+        <label class="number-setting">
+          <span class="sr-only">DeepSeek 每日安全发送上限</span>
+          <input id="deepseekDailyLimitInput" type="number" min="1" max="10000" step="1" value="40">
+          <span>条</span>
+        </label>
+      </div>
+    </section>
+    </div>
+
+    <section id="safetyNotice" class="safety-notice" hidden>
+      <div>
+        <strong>DeepSeek 已安全暂停</strong>
+        <p id="safetyNoticeText"></p>
+      </div>
+      <button id="resumeDeepSeek" class="danger-small-button" hidden>
+        确认账号恢复并解除暂停
+      </button>
+    </section>
+
+    <section class="toolbar">
+      <strong>采集任务</strong>
+      <div class="toolbar-actions">
+        <button id="selectAllHistory" class="text-button" disabled>全选本页</button>
+        <button id="exportSelected" class="secondary-small-button" disabled>导出选中</button>
+        <button id="retrySelected" class="primary-small-button" disabled>补采 / 重试</button>
+        <button id="clearHistory" class="danger-small-button" disabled>删除所选</button>
+      </div>
+    </section>
+
+    <form id="historyFiltersForm" class="history-filters" role="search" aria-label="搜索和筛选任务">
+      <label class="history-search">
+        <span class="sr-only">搜索问题或任务 ID</span>
+        <input id="historySearch" type="search" placeholder="搜索问题或任务 ID" autocomplete="off">
+      </label>
+      <label>
+        <span class="sr-only">任务状态</span>
+        <select id="historyStatus" title="选择平台后，按该平台的状态筛选；全部平台下可筛选含排队、采集、待登录或失败的平台任务">
+          <option value="">全部状态</option>
+          <option value="active">未结束</option>
+          <option value="running">采集中</option>
+          <option value="queued">排队中</option>
+          <option value="idle">未启动</option>
+          <option value="waiting_login">待登录</option>
+          <option value="success">已完成</option>
+          <option value="failed">有失败</option>
+        </select>
+      </label>
+      <label>
+        <span class="sr-only">采集平台</span>
+        <select id="historyPlatform">
+          <option value="">全部平台</option>
+          <option value="doubao">豆包</option>
+          <option value="yuanbao">元宝</option>
+          <option value="kimi">Kimi</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="wenxin">文心一言</option>
+          <option value="qianwen">千问</option>
+        </select>
+      </label>
+      <button id="applyHistoryFilters" class="text-button" type="submit">筛选</button>
+    </form>
+    <div class="history-list-info">
+      <span id="historyResultCount" role="status"></span>
+      <span id="historySelectionHint"></span>
+      <button id="clearHistorySelection" class="text-button" type="button" hidden>清空选择</button>
+    </div>
+    <section id="historyList" class="history-list"></section>
+    <section id="emptyState" class="empty-state" hidden>
+      <div class="empty-icon">↗</div>
+      <strong id="historyEmptyTitle">还没有采集记录</strong>
+      <p id="historyEmptyDescription">点击“新建采集”，输入问题并选择需要采集的平台。</p>
+    </section>
+    <nav id="historyPagination" class="history-pagination" aria-label="任务列表分页" hidden>
+      <label class="history-page-size">每页
+        <select id="historyPageSize" aria-label="每页任务数">
+          <option value="10">10 条</option>
+          <option value="20" selected>20 条</option>
+          <option value="50">50 条</option>
+          <option value="100">100 条</option>
+        </select>
+      </label>
+      <div class="history-page-actions">
+        <button id="historyPrevious" class="secondary-small-button" type="button">上一页</button>
+        <span id="historyPageInfo" role="status"></span>
+        <button id="historyNext" class="secondary-small-button" type="button">下一页</button>
+      </div>
+    </nav>
+  </main>
+
+  <main id="createView" hidden>
+    <nav class="detail-nav create-nav">
+      <button id="createBack" class="back-button" aria-label="返回采集记录">←</button>
+      <strong>新建采集</strong>
+      <span></span>
+    </nav>
+    <form id="createForm" class="create-form">
+      <section class="form-card">
+        <label class="form-label" for="questionInput">问题</label>
+        <textarea id="questionInput" class="question-input" rows="9"
+          placeholder="每行输入一个问题，例如：&#10;浏览器扩展可以帮助我完成哪些资料整理工作？&#10;如何判断一条网页资料是否值得引用？"></textarea>
+        <p class="form-hint">每行作为一个独立采集任务，空行会自动忽略。</p>
+      </section>
+
+      <section class="form-card">
+        <div class="form-section-heading">
+          <span class="form-label">选择平台</span>
+          <div>
+            <button id="selectAllPlatforms" class="text-button" type="button">全选</button>
+            <button id="clearPlatforms" class="text-button muted" type="button">清空</button>
+          </div>
+        </div>
+        <div id="platformOptions" class="platform-options">
+          <label class="platform-option">
+            <input type="checkbox" name="platform" value="doubao" checked>
+            <span>豆包</span>
+          </label>
+          <label class="platform-option">
+            <input type="checkbox" name="platform" value="yuanbao" checked>
+            <span>元宝</span>
+          </label>
+          <label class="platform-option">
+            <input type="checkbox" name="platform" value="kimi" checked>
+            <span>Kimi</span>
+          </label>
+          <label class="platform-option">
+            <input type="checkbox" name="platform" value="deepseek" checked>
+            <span>DeepSeek</span>
+          </label>
+          <label class="platform-option">
+            <input type="checkbox" name="platform" value="wenxin" checked>
+            <span>文心一言</span>
+          </label>
+          <label class="platform-option">
+            <input type="checkbox" name="platform" value="qianwen" checked>
+            <span>千问</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="create-submit-card">
+        <div>
+          <strong id="taskCount">0 个问题 · 6 个平台</strong>
+          <p id="taskCountDetail">请输入问题后开始采集</p>
+        </div>
+        <button id="submitTasks" class="primary-button" type="submit" disabled>开始采集</button>
+      </section>
+      <div id="createError" class="create-error" role="alert" hidden></div>
+    </form>
+  </main>
+
+  <main id="detailView" hidden>
+    <nav class="detail-nav">
+      <button id="back" class="back-button" aria-label="返回采集记录">←</button>
+      <strong id="detailTitle"></strong>
+      <div class="detail-actions">
+        <button id="retryFailed" class="text-button" hidden>重试失败</button>
+        <button id="exportLogs" class="text-button">导出日志</button>
+        <button id="exportExcel" class="text-button">导出 Excel</button>
+      </div>
+    </nav>
+    <section id="detailContent"></section>
+  </main>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
